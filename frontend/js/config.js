@@ -2,7 +2,7 @@
 // During local development: set this to http://localhost:5000
 // After deploying to Render: replace with your Render URL, e.g.:
 //   const API_BASE_URL = 'https://your-app-name.onrender.com';
-const API_BASE_URL = 'http://localhost:5000';
+const API_BASE_URL = 'https://nexus-api-ock6.onrender.com';
 
 const API = {
   BASE: API_BASE_URL,
