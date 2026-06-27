@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Nexus — Setup</title>
+  <style>
+    :root {
+      --primary:#6366f1; --bg:#0f0f13; --card:#1a1a24; --border:#2a2a3a;
+      --text:#e2e8f0; --muted:#8892a4; --success:#22c55e; --error:#ef4444;
+      --warning:#f59e0b;
+    }
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+         background:var(--bg);color:var(--text);padding:2rem 1rem;line-height:1.7}
+    .wrap{max-width:700px;margin:0 auto}
+    h1{font-size:2rem;margin-bottom:.25rem}
+    .brand{color:var(--primary)}
+    .subtitle{color:var(--muted);margin-bottom:2rem;font-size:.95rem}
+    .step{background:var(--card);border:1px solid var(--border);border-radius:12px;
+          padding:1.5rem;margin-bottom:1rem}
+    .step-title{display:flex;align-items:center;gap:.6rem;font-size:1.05rem;
+                font-weight:700;margin-bottom:.85rem}
+    .badge{display:inline-flex;align-items:center;justify-content:center;
+           width:28px;height:28px;border-radius:50%;background:var(--primary);
+           font-size:.82rem;font-weight:700;flex-shrink:0}
+    .badge.ok{background:var(--success)}
+    p{color:var(--muted);font-size:.93rem;margin-bottom:.6rem}
+    code{background:#13131c;border:1px solid var(--border);border-radius:5px;
+         padding:.1rem .45rem;font-family:monospace;font-size:.88rem;color:#a5b4fc}
+    pre{background:#13131c;border:1px solid var(--border);border-radius:8px;
+        padding:1rem;margin:.65rem 0;overflow-x:auto;position:relative}
+    pre code{background:none;border:none;padding:0;color:#a5b4fc;font-size:.88rem;
+             display:block;white-space:pre}
+    .copy-btn{position:absolute;top:.5rem;right:.5rem;background:#2a2a3a;border:none;
+              color:var(--muted);border-radius:5px;padding:.25rem .6rem;
+              font-size:.75rem;cursor:pointer;transition:all .2s}
+    .copy-btn:hover{background:var(--primary);color:#fff}
+    a{color:#818cf8}
+    .btn{display:inline-flex;align-items:center;gap:.45rem;background:var(--primary);
+         color:#fff;border:none;cursor:pointer;padding:.6rem 1.4rem;
+         border-radius:999px;font-size:.9rem;font-weight:600;
+         text-decoration:none;transition:background .2s;margin-top:.75rem}
+    .btn:hover{background:#4f46e5;color:#fff}
+    .btn.outline{background:transparent;border:1px solid var(--primary);
+                 color:#818cf8}
+    .status{margin-top:.9rem;padding:.85rem 1.1rem;border-radius:8px;
+            font-size:.9rem;border:1px solid;display:none}
+    .ok  {background:rgba(34,197,94,.1);border-color:var(--success);color:var(--success)}
+    .err {background:rgba(239,68,68,.1);border-color:var(--error);color:var(--error)}
+    .warn{background:rgba(245,158,11,.1);border-color:var(--warning);color:var(--warning)}
+    .tip{background:rgba(99,102,241,.08);border:1px solid rgba(99,102,241,.25);
+         border-radius:8px;padding:.85rem 1rem;margin:.75rem 0;font-size:.88rem;color:#a5b4fc}
+    .tip strong{color:#c7d2fe}
+    ul{padding-left:1.2rem;color:var(--muted);font-size:.92rem}
+    ul li{margin-bottom:.3rem}
+    hr{border:none;border-top:1px solid var(--border);margin:1.5rem 0}
+    .os-tabs{display:flex;gap:.4rem;margin-bottom:.75rem}
+    .os-tab{background:none;border:1px solid var(--border);border-radius:6px;
+            padding:.3rem .8rem;font-size:.82rem;cursor:pointer;color:var(--muted);
+            transition:all .2s}
+    .os-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+    [data-os]{display:none}
+    [data-os].visible{display:block}
+  </style>
+</head>
+<body>
+<div class="wrap">
+
+  <h1>✦ <span class="brand">Nexus</span> — Setup Guide</h1>
+  <p class="subtitle">Follow these steps exactly and you'll be up and running in minutes.</p>
+
+  <!-- STEP 1: Backend -->
+  <div class="step">
+    <div class="step-title"><span class="badge">1</span> Start the backend server</div>
+
+    <p>Open a terminal, then run these commands one at a time:</p>
+
+    <div class="os-tabs">
+      <button class="os-tab active" onclick="setOs('win')">Windows</button>
+      <button class="os-tab" onclick="setOs('mac')">Mac / Linux</button>
+    </div>
+
+    <div data-os="win" class="visible">
+      <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code># Navigate INTO the backend folder (adjust path to where you extracted the zip)
+cd C:\Users\YourName\Downloads\socialmedia\backend
+
+# Install packages (only needed once)
+npm install
+
+# Start the server
+npm run dev</code></pre>
+    </div>
+    <div data-os="mac">
+      <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code># Navigate into the backend folder
+cd ~/Downloads/socialmedia/backend
+
+# Install packages (only needed once)
+npm install
+
+# Start the server
+npm run dev</code></pre>
+    </div>
+
+    <div class="tip">
+      <strong>✓ Success looks like this:</strong><br>
+      <code>Server running on port 5000</code><br>
+      <code>✓ MongoDB connected: cluster0.xxxxx.mongodb.net</code>
+    </div>
+    <div class="tip" style="border-color:rgba(245,158,11,.3);color:#fbbf24;background:rgba(245,158,11,.06)">
+      <strong>⚠ If you see "MONGO_URI missing":</strong> You need to create a <code>.env</code> file.
+      See Step 2 below first, then restart the server.
+    </div>
+  </div>
+
+  <!-- STEP 2: .env -->
+  <div class="step">
+    <div class="step-title"><span class="badge">2</span> Create your <code>.env</code> file</div>
+
+    <p>Inside the <code>backend/</code> folder, create a file named <strong>exactly</strong> <code>.env</code> (note the dot at the start) with this content:</p>
+
+    <pre><button class="copy-btn" onclick="copyCode(this)">copy</button><code>PORT=5000
+NODE_ENV=development
+MONGO_URI=paste_your_mongodb_connection_string_here
+JWT_SECRET=any_random_string_make_it_long_like_this_one_abc123xyz
+CLOUDINARY_CLOUD_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+CLIENT_URL=*</code></pre>
+
+    <p>You can leave Cloudinary blank for now — image uploads just won't work until you add them.</p>
+
+    <hr>
+    <p><strong style="color:var(--text)">How to get your MONGO_URI:</strong></p>
+    <ul>
+      <li>Go to <a href="https://cloud.mongodb.com" target="_blank">cloud.mongodb.com</a> → create a free account</li>
+      <li>Build a Database → M0 Free Tier → Create</li>
+      <li>Set a username + password → <strong>Network Access → Add IP → Allow from Anywhere (0.0.0.0/0)</strong></li>
+      <li>Click Connect → Drivers → copy the string</li>
+      <li>Replace <code>&lt;password&gt;</code> in the string with your actual password</li>
+      <li>Add <code>/nexus</code> before the <code>?</code> so it ends like: <code>.../nexus?retryWrites=true...</code></li>
+    </ul>
+  </div>
+
+  <!-- STEP 3: Test -->
+  <div class="step">
+    <div class="step-title"><span class="badge">3</span> Test the backend connection</div>
+
+    <p>After the server is running, click below. If it fails, the box will tell you exactly why.</p>
+
+    <button class="btn" onclick="testBackend()">⚡ Test connection now</button>
+    <div id="statusBox" class="status"></div>
+
+    <div id="troubleshoot" style="display:none;margin-top:1rem">
+      <p><strong style="color:var(--text)">Common causes of failure:</strong></p>
+      <ul>
+        <li>You haven't run <code>npm run dev</code> yet — the terminal must stay open</li>
+        <li>The terminal shows an error — read it carefully, it tells you what's wrong</li>
+        <li>Port 5000 is already used by something else — change <code>PORT=5001</code> in .env and update <code>frontend/js/config.js</code> to match</li>
+        <li>You're on a work/school network that blocks localhost — try a different network</li>
+        <li>Firewall is blocking Node.js — allow it when Windows asks</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- STEP 4: Frontend -->
+  <div class="step">
+    <div class="step-title"><span class="badge">4</span> Open the frontend</div>
+
+    <p><strong style="color:var(--text)">Best option — VS Code Live Server:</strong></p>
+    <ul>
+      <li>Install the <a href="https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer" target="_blank">Live Server extension</a> in VS Code</li>
+      <li>Open the <code>frontend</code> folder in VS Code</li>
+      <li>Right-click <code>index.html</code> → <em>Open with Live Server</em></li>
+      <li>It opens at <code>http://127.0.0.1:5500</code> automatically</li>
+    </ul>
+
+    <p style="margin-top:.75rem"><strong style="color:var(--text)">Alternative — double-click the file:</strong></p>
+    <ul>
+      <li>Open <code>frontend/index.html</code> directly in Chrome or Edge</li>
+      <li>The URL will start with <code>file://</code> — this works fine</li>
+    </ul>
+
+    <div class="tip">
+      <strong>Note:</strong> Firefox sometimes blocks <code>fetch()</code> to localhost from <code>file://</code>.
+      Use Chrome or Edge, or use Live Server.
+    </div>
+  </div>
+
+  <!-- STEP 5: Config -->
+  <div class="step">
+    <div class="step-title"><span class="badge">5</span> Verify the API URL in <code>config.js</code></div>
+
+    <p>Open <code>frontend/js/config.js</code> and confirm the first line is:</p>
+    <pre><code>const API_BASE_URL = 'http://localhost:5000';</code></pre>
+    <p>If you changed the port in .env (e.g. 5001), update it here to match.</p>
+    <p>When you deploy to Render later, change this to your Render URL.</p>
+  </div>
+
+  <!-- GO -->
+  <div class="step">
+    <div class="step-title"><span class="badge ok">✓</span> All done — open the app</div>
+    <p>If the connection test passed, click below to go to the app and register your account.</p>
+    <a href="./index.html" class="btn">Open Nexus App →</a>
+    <a href="./pages/register.html" class="btn outline" style="margin-left:.5rem">Register →</a>
+  </div>
+
+</div>
+
+<script>
+  const setOs = (os) => {
+    document.querySelectorAll('[data-os]').forEach(el => el.classList.remove('visible'));
+    document.querySelectorAll('.os-tab').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll(`[data-os="${os}"]`).forEach(el => el.classList.add('visible'));
+    event.target.classList.add('active');
+  };
+
+  const copyCode = (btn) => {
+    const code = btn.parentElement.querySelector('code').textContent;
+    navigator.clipboard.writeText(code).then(() => {
+      btn.textContent = 'copied!';
+      setTimeout(() => btn.textContent = 'copy', 1500);
+    });
+  };
+
+  const testBackend = async () => {
+    const box   = document.getElementById('statusBox');
+    const tips  = document.getElementById('troubleshoot');
+    box.style.display = 'block';
+    box.className = 'status warn';
+    box.textContent = '⏳ Connecting to http://localhost:5000 …';
+    tips.style.display = 'none';
+
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 6000);
+      const res  = await fetch('http://localhost:5000/', { signal: controller.signal });
+      clearTimeout(timer);
+      const data = await res.json();
+
+      if (res.ok) {
+        box.className = 'status ok';
+        box.innerHTML = '✓ Backend is reachable! Server says: <strong>' + (data.message || 'ok') + '</strong><br>You can now open the app and register.';
+        tips.style.display = 'none';
+      } else {
+        throw new Error('Server returned status ' + res.status);
+      }
+    } catch (err) {
+      box.className = 'status err';
+      if (err.name === 'AbortError') {
+        box.textContent = '✕ Connection timed out after 6 seconds. The server is not responding on port 5000.';
+      } else if (err.message.includes('Failed to fetch') || err.message.includes('NetworkError') || err.message.includes('fetch')) {
+        box.textContent = '✕ Cannot connect to http://localhost:5000. The backend server is not running or is on a different port.';
+      } else {
+        box.textContent = '✕ Error: ' + err.message;
+      }
+      tips.style.display = 'block';
+    }
+  };
+</script>
+</body>
+</html>

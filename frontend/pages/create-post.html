@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus — New Post</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+</head>
+<body>
+
+<main class="page-wrapper">
+  <div class="page-header">
+    <h1 class="page-title">New Post</h1>
+    <a href="../index.html" class="btn btn-outline btn-sm">← Back</a>
+  </div>
+
+  <div class="card">
+    <form id="postForm">
+      <div class="form-group">
+        <label for="content">What's on your mind?</label>
+        <textarea class="form-control" id="content" rows="5" maxlength="500"
+                  placeholder="Share your thoughts…" required></textarea>
+        <div class="char-counter"><span id="charCount">0</span> / 500</div>
+      </div>
+
+      <div class="form-group">
+        <label>Add an image (optional)</label>
+        <label for="imageInput" class="image-upload-label" id="uploadLabel">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="margin-bottom:0.5rem;display:block;margin-left:auto;margin-right:auto;opacity:0.5">
+            <rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/>
+          </svg>
+          <span id="uploadText">Click to upload image</span>
+          <input type="file" id="imageInput" accept="image/*" style="display:none;" />
+        </label>
+        <img id="imagePreview" class="image-preview" alt="Preview" />
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-full" id="submitBtn">Publish Post</button>
+    </form>
+  </div>
+</main>
+
+<script src="../js/config.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/navbar.js"></script>
+<script>
+  if (Auth.redirectIfNotLoggedIn()) throw new Error('redirect');
+  initNavbar();
+
+  // Character counter
+  const contentEl = document.getElementById('content');
+  const charCount = document.getElementById('charCount');
+  contentEl.addEventListener('input', () => {
+    const len = contentEl.value.length;
+    charCount.textContent = len;
+    charCount.parentElement.className = 'char-counter' +
+      (len > 450 ? ' warning' : '') +
+      (len > 490 ? ' danger' : '');
+  });
+
+  // Image preview
+  document.getElementById('imageInput').addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const preview = document.getElementById('imagePreview');
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      preview.src = ev.target.result;
+      preview.style.display = 'block';
+      document.getElementById('uploadText').textContent = file.name;
+    };
+    reader.readAsDataURL(file);
+  });
+
+  // Submit
+  document.getElementById('postForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('submitBtn');
+    const content = contentEl.value.trim();
+
+    if (!content) return Toast.warning('Please write something!');
+
+    const formData = new FormData();
+    formData.append('content', content);
+
+    const imageFile = document.getElementById('imageInput').files[0];
+    if (imageFile) formData.append('image', imageFile);
+
+    showSpinner(btn);
+
+    try {
+      await request(API.POSTS.ALL, {
+        method: 'POST',
+        body: formData,
+      });
+
+      Toast.success('Post published! 🎉');
+      setTimeout(() => navigateTo('index.html'), 800);
+    } catch (err) {
+      Toast.error(err.message || 'Failed to create post');
+      hideSpinner(btn);
+    }
+  });
+</script>
+</body>
+</html>

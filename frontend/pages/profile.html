@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus — Profile</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+  <style>
+    .posts-grid { display: flex; flex-direction: column; gap: 0; }
+    .edit-profile-form { display: none; }
+    .edit-profile-form.active { display: block; }
+    .tab-bar {
+      display: flex;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 1.5rem;
+    }
+    .tab-btn {
+      background: none; border: none; cursor: pointer;
+      padding: 0.75rem 1.25rem;
+      color: var(--text-muted); font-size: 0.9rem; font-weight: 600;
+      border-bottom: 2px solid transparent;
+      transition: all 0.2s;
+    }
+    .tab-btn.active { color: var(--primary-light); border-bottom-color: var(--primary); }
+    .copy-link-btn {
+      background: none; border: 1px solid var(--border); cursor: pointer;
+      padding: 0.3rem 0.75rem; border-radius: var(--radius-full);
+      color: var(--text-muted); font-size: 0.78rem; transition: all 0.2s;
+    }
+    .copy-link-btn:hover { border-color: var(--primary); color: var(--primary-light); }
+  </style>
+</head>
+<body>
+
+<main class="page-wrapper">
+  <div id="profileContainer">
+    <!-- Skeleton while loading -->
+    <div class="card" style="text-align:center; padding: 2rem; margin-bottom: 1.5rem;">
+      <div class="skeleton skeleton-avatar" style="width:100px;height:100px;margin:0 auto 1rem;"></div>
+      <div class="skeleton skeleton-text medium" style="margin: 0 auto 0.5rem;"></div>
+      <div class="skeleton skeleton-text short" style="margin: 0 auto;"></div>
+    </div>
+  </div>
+
+  <div id="postsContainer"></div>
+</main>
+
+<script src="../js/config.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/navbar.js"></script>
+<script>
+  if (Auth.redirectIfNotLoggedIn()) throw new Error('redirect');
+  initNavbar();
+
+  const params = new URLSearchParams(window.location.search);
+  const profileUserId = params.get('id');
+  const currentUser = Auth.getUser();
+  const isOwnProfile = !profileUserId || profileUserId === currentUser._id;
+
+  const profileContainer = document.getElementById('profileContainer');
+  const postsContainer = document.getElementById('postsContainer');
+
+  const escapeHtml = (str) => {
+    const div = document.createElement('div');
+    div.textContent = str || '';
+    return div.innerHTML;
+  };
+
+  const renderProfile = (user, posts) => {
+    const avatar = getAvatarUrl(user.profileImage, user.username);
+    const isFollowing = user.followers?.some(f => f._id === currentUser._id || f === currentUser._id);
+
+    profileContainer.innerHTML = `
+      <div class="profile-header">
+        <div class="profile-avatar-wrap">
+          <img src="${avatar}" class="profile-avatar" id="profileAvatarImg" alt="${user.username}" />
+          ${isOwnProfile ? `
+            <label for="avatarInput" title="Change photo" style="
+              position:absolute; bottom:0; right:0; width:28px; height:28px;
+              background: var(--primary); border-radius: 50%; display: flex;
+              align-items: center; justify-content: center; cursor: pointer;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.5">
+                <path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
+              </svg>
+              <input type="file" id="avatarInput" accept="image/*" style="display:none;" />
+            </label>` : ''}
+        </div>
+
+        <h1 class="profile-username">@${escapeHtml(user.username)}</h1>
+        ${user.bio ? `<p class="profile-bio">${escapeHtml(user.bio)}</p>` : `<p class="profile-bio" style="font-style:italic;">${isOwnProfile ? 'Add a bio below' : 'No bio yet'}</p>`}
+
+        <div class="profile-stats">
+          <div class="stat-item">
+            <span class="stat-value">${user.postCount || 0}</span>
+            <span class="stat-label">Posts</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value" id="followerCount">${user.followers?.length || 0}</span>
+            <span class="stat-label">Followers</span>
+          </div>
+          <div class="stat-item">
+            <span class="stat-value">${user.following?.length || 0}</span>
+            <span class="stat-label">Following</span>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:0.75rem; justify-content:center; flex-wrap:wrap;">
+          ${isOwnProfile
+            ? `<button class="btn btn-outline btn-sm" id="editToggleBtn" onclick="toggleEditForm()">Edit Profile</button>`
+            : `<button class="btn ${isFollowing ? 'btn-outline' : 'btn-primary'} btn-sm" id="followBtn"
+                onclick="toggleFollow('${user._id}')">
+                ${isFollowing ? 'Unfollow' : 'Follow'}
+              </button>`
+          }
+          <button class="copy-link-btn" onclick="copyProfileLink()">🔗 Copy Link</button>
+        </div>
+
+        ${isOwnProfile ? `
+          <div class="edit-profile-form card" id="editForm" style="margin-top:1.5rem; text-align:left; display:none;">
+            <form id="profileForm">
+              <div class="form-group">
+                <label>Username</label>
+                <input type="text" class="form-control" id="editUsername" value="${escapeHtml(user.username)}" maxlength="30" />
+              </div>
+              <div class="form-group">
+                <label>Bio</label>
+                <textarea class="form-control" id="editBio" maxlength="150" rows="3">${escapeHtml(user.bio || '')}</textarea>
+                <div class="char-counter"><span id="bioCount">${user.bio?.length || 0}</span> / 150</div>
+              </div>
+              <div style="display:flex; gap:0.75rem;">
+                <button type="submit" class="btn btn-primary btn-sm" id="saveProfileBtn">Save Changes</button>
+                <button type="button" class="btn btn-outline btn-sm" onclick="toggleEditForm()">Cancel</button>
+              </div>
+            </form>
+          </div>` : ''}
+      </div>
+    `;
+
+    // Edit form events
+    if (isOwnProfile) {
+      const bioEl = document.getElementById('editBio');
+      bioEl?.addEventListener('input', () => {
+        document.getElementById('bioCount').textContent = bioEl.value.length;
+      });
+
+      document.getElementById('profileForm')?.addEventListener('submit', saveProfile);
+
+      document.getElementById('avatarInput')?.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('profileImage', file);
+
+        try {
+          const updated = await request(API.USERS.PROFILE, {
+            method: 'PUT',
+            body: formData,
+          });
+          document.getElementById('profileAvatarImg').src = getAvatarUrl(updated.profileImage, updated.username);
+          const stored = Auth.getUser();
+          stored.profileImage = updated.profileImage;
+          localStorage.setItem('user', JSON.stringify(stored));
+          Toast.success('Profile photo updated!');
+        } catch (err) {
+          Toast.error(err.message);
+        }
+      });
+    }
+
+    // Render posts
+    renderPosts(posts);
+  };
+
+  const renderPosts = (posts) => {
+    if (!posts || posts.length === 0) {
+      postsContainer.innerHTML = emptyState('No posts yet', '✍️');
+      return;
+    }
+
+    postsContainer.innerHTML = `
+      <div class="tab-bar">
+        <button class="tab-btn active">Posts (${posts.length})</button>
+      </div>
+      ${posts.map(post => `
+        <article class="post-card" id="post-${post._id}">
+          <div class="post-header">
+            <img src="${getAvatarUrl(post.user?.profileImage, post.user?.username)}" class="post-avatar" />
+            <div class="post-meta">
+              <strong>@${escapeHtml(post.user?.username)}</strong>
+              <span>${formatDate(post.createdAt)}</span>
+            </div>
+            ${isOwnProfile ? `
+              <div class="post-owner-actions">
+                <button class="btn btn-danger btn-sm" onclick="deletePost('${post._id}')">Delete</button>
+              </div>` : ''}
+          </div>
+          <p class="post-content">${escapeHtml(post.content)}</p>
+          ${post.image ? `<img src="${post.image}" class="post-image" loading="lazy" />` : ''}
+          <div class="post-actions">
+            <span class="action-btn">❤️ ${post.likes.length}</span>
+            <span class="action-btn">💬 ${post.comments.length}</span>
+            <a href="/pages/post.html?id=${post._id}" class="action-btn">View</a>
+          </div>
+        </article>
+      `).join('')}
+    `;
+  };
+
+  const toggleEditForm = () => {
+    const form = document.getElementById('editForm');
+    form.style.display = form.style.display === 'none' ? 'block' : 'none';
+  };
+
+  const saveProfile = async (e) => {
+    e.preventDefault();
+    const btn = document.getElementById('saveProfileBtn');
+    showSpinner(btn);
+
+    try {
+      const formData = new FormData();
+      formData.append('username', document.getElementById('editUsername').value.trim());
+      formData.append('bio', document.getElementById('editBio').value.trim());
+
+      const updated = await request(API.USERS.PROFILE, {
+        method: 'PUT',
+        body: formData,
+      });
+
+      const stored = Auth.getUser();
+      Object.assign(stored, { username: updated.username, bio: updated.bio });
+      localStorage.setItem('user', JSON.stringify(stored));
+
+      Toast.success('Profile updated!');
+      loadProfile();
+    } catch (err) {
+      Toast.error(err.message);
+      hideSpinner(btn);
+    }
+  };
+
+  const toggleFollow = async (userId) => {
+    const btn = document.getElementById('followBtn');
+    try {
+      const data = await request(API.USERS.FOLLOW(userId), { method: 'POST' });
+      document.getElementById('followerCount').textContent = data.followersCount;
+      btn.textContent = data.following ? 'Unfollow' : 'Follow';
+      btn.className = `btn ${data.following ? 'btn-outline' : 'btn-primary'} btn-sm`;
+    } catch (err) {
+      Toast.error(err.message);
+    }
+  };
+
+  const deletePost = async (postId) => {
+    if (!confirm('Delete this post?')) return;
+    try {
+      await request(API.POSTS.BY_ID(postId), { method: 'DELETE' });
+      document.getElementById(`post-${postId}`)?.remove();
+      Toast.success('Post deleted');
+    } catch (err) {
+      Toast.error(err.message);
+    }
+  };
+
+  const copyProfileLink = () => {
+    const url = `${window.location.origin}/pages/profile.html?id=${profileUserId || currentUser._id}`;
+    navigator.clipboard.writeText(url).then(() => Toast.success('Profile link copied!')).catch(() => Toast.error('Copy failed'));
+  };
+
+  const loadProfile = async () => {
+    try {
+      const url = isOwnProfile ? API.USERS.PROFILE : API.USERS.BY_ID(profileUserId);
+      const userId = profileUserId || currentUser._id;
+
+      const [user, posts] = await Promise.all([
+        request(url),
+        request(API.USERS.POSTS(userId)),
+      ]);
+
+      renderProfile(user, posts);
+    } catch (err) {
+      profileContainer.innerHTML = emptyState('Failed to load profile', '⚠️');
+      Toast.error(err.message);
+    }
+  };
+
+  loadProfile();
+</script>
+</body>
+</html>

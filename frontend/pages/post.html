@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nexus — Post</title>
+  <link rel="stylesheet" href="../css/styles.css" />
+</head>
+<body>
+
+<main class="page-wrapper">
+  <div class="page-header">
+    <a href="../index.html" class="btn btn-outline btn-sm">← Back to Feed</a>
+  </div>
+  <div id="postContainer"></div>
+</main>
+
+<script src="../js/config.js"></script>
+<script src="../js/ui.js"></script>
+<script src="../js/navbar.js"></script>
+<script>
+  if (Auth.redirectIfNotLoggedIn()) throw new Error('redirect');
+  initNavbar();
+
+  const params = new URLSearchParams(window.location.search);
+  const postId = params.get('id');
+  const currentUser = Auth.getUser();
+  const container = document.getElementById('postContainer');
+
+  const escapeHtml = (str) => {
+    const div = document.createElement('div');
+    div.textContent = str;
+    return div.innerHTML;
+  };
+
+  const renderPost = (post) => {
+    const isOwner = post.user._id === currentUser._id;
+    const liked = post.likes.includes(currentUser._id);
+    const avatar = getAvatarUrl(post.user.profileImage, post.user.username);
+
+    container.innerHTML = `
+      <article class="post-card">
+        <div class="post-header">
+          <a href="/pages/profile.html?id=${post.user._id}">
+            <img src="${avatar}" class="post-avatar" alt="${post.user.username}" />
+          </a>
+          <div class="post-meta">
+            <a href="/pages/profile.html?id=${post.user._id}"><strong>@${post.user.username}</strong></a>
+            <span>${formatDate(post.createdAt)}</span>
+          </div>
+          ${isOwner ? `
+            <div class="post-owner-actions">
+              <button class="btn btn-outline btn-sm" onclick="openEdit()">Edit</button>
+              <button class="btn btn-danger btn-sm" onclick="confirmDelete()">Delete</button>
+            </div>` : ''}
+        </div>
+
+        <p class="post-content">${escapeHtml(post.content)}</p>
+        ${post.image ? `<img src="${post.image}" class="post-image" alt="Post image" />` : ''}
+
+        <div class="post-actions">
+          <button class="action-btn ${liked ? 'liked' : ''}" id="likeBtn" onclick="toggleLike()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="${liked ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            <span id="likeCount">${post.likes.length}</span> likes
+          </button>
+        </div>
+
+        <div class="comments-section" style="display:block; border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 0.5rem;">
+          <p class="comments-title">${post.comments.length} Comment${post.comments.length !== 1 ? 's' : ''}</p>
+
+          <div class="comment-form">
+            <input type="text" id="commentInput" placeholder="Write a comment…" maxlength="300" />
+            <button class="btn btn-primary btn-sm" onclick="submitComment()">Post</button>
+          </div>
+
+          <div id="commentList">
+            ${post.comments.length === 0
+              ? `<p style="color:var(--text-muted);font-size:0.9rem;margin-top:1rem;">No comments yet. Start the conversation!</p>`
+              : post.comments.map(renderComment).join('')}
+          </div>
+        </div>
+      </article>
+    `;
+  };
+
+  const renderComment = (c) => {
+    const isOwner = c.user?._id === currentUser._id;
+    return `
+      <div class="comment" id="comment-${c._id}">
+        <img src="${getAvatarUrl(c.user?.profileImage, c.user?.username)}" class="comment-avatar" />
+        <div class="comment-body">
+          <span class="comment-author">@${c.user?.username || 'Unknown'}</span>
+          <p class="comment-text">${escapeHtml(c.text)}</p>
+          <div class="comment-footer">
+            <span class="comment-time">${formatDate(c.createdAt)}</span>
+            ${isOwner ? `<button class="comment-delete" onclick="deleteComment('${c._id}')">Delete</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+  };
+
+  const toggleLike = async () => {
+    try {
+      const data = await request(API.POSTS.LIKE(postId), { method: 'POST' });
+      document.getElementById('likeCount').textContent = data.likesCount;
+      const btn = document.getElementById('likeBtn');
+      const svg = btn.querySelector('svg');
+      if (data.liked) {
+        btn.classList.add('liked');
+        svg.setAttribute('fill', 'currentColor');
+      } else {
+        btn.classList.remove('liked');
+        svg.setAttribute('fill', 'none');
+      }
+    } catch (err) {
+      Toast.error(err.message);
+    }
+  };
+
+  const submitComment = async () => {
+    const input = document.getElementById('commentInput');
+    const text = input.value.trim();
+    if (!text) return;
+
+    try {
+      const comment = await request(API.COMMENTS.ADD(postId), {
+        method: 'POST',
+        body: JSON.stringify({ text }),
+      });
+      input.value = '';
+      document.getElementById('commentList').insertAdjacentHTML('afterbegin', renderComment(comment));
+    } catch (err) {
+      Toast.error(err.message);
+    }
+  };
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && document.activeElement.id === 'commentInput') submitComment();
+  });
+
+  const deleteComment = async (commentId) => {
+    try {
+      await request(API.COMMENTS.DELETE(commentId), { method: 'DELETE' });
+      document.getElementById(`comment-${commentId}`)?.remove();
+      Toast.success('Comment deleted');
+    } catch (err) {
+      Toast.error(err.message);
+    }
+  };
+
+  let postContent = '';
+  const openEdit = () => {
+    document.getElementById('editModal').style.display = 'flex';
+  };
+
+  const saveEdit = async () => {
+    const content = document.getElementById('editContent').value.trim();
+    if (!content) return Toast.warning('Content cannot be empty');
+
+    const btn = document.getElementById('saveEditBtn');
+    showSpinner(btn);
+    try {
+      await request(API.POSTS.BY_ID(postId), {
+        method: 'PUT',
+        body: JSON.stringify({ content }),
+      });
+      Toast.success('Post updated!');
+      document.getElementById('editModal').style.display = 'none';
+      loadPost();
+    } catch (err) {
+      Toast.error(err.message);
+      hideSpinner(btn);
+    }
+  };
+
+  const confirmDelete = () => {
+    document.getElementById('deleteModal').style.display = 'flex';
+  };
+
+  const executeDelete = async () => {
+    try {
+      await request(API.POSTS.BY_ID(postId), { method: 'DELETE' });
+      Toast.success('Post deleted');
+      setTimeout(() => navigateTo('index.html'), 800);
+    } catch (err) {
+      Toast.error(err.message);
+    }
+  };
+
+  const loadPost = async () => {
+    if (!postId) {
+      container.innerHTML = emptyState('Post not found', '🔍');
+      return;
+    }
+
+    container.innerHTML = Skeleton.postCard();
+    try {
+      const post = await request(API.POSTS.BY_ID(postId));
+      postContent = post.content;
+      document.getElementById('editContent') && (document.getElementById('editContent').value = postContent);
+      renderPost(post);
+    } catch (err) {
+      container.innerHTML = emptyState('Post not found or deleted', '🔍');
+    }
+  };
+
+  loadPost();
+</script>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="editModal" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <h3 class="modal-title">Edit Post</h3>
+    <div class="form-group">
+      <textarea class="form-control" id="editContent" rows="4" maxlength="500"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="document.getElementById('editModal').style.display='none'">Cancel</button>
+      <button class="btn btn-primary" id="saveEditBtn" onclick="saveEdit()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Modal -->
+<div class="modal-overlay" id="deleteModal" style="display:none;" onclick="if(event.target===this)this.style.display='none'">
+  <div class="modal">
+    <h3 class="modal-title">Delete Post</h3>
+    <p class="modal-text">Are you sure? This cannot be undone.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="document.getElementById('deleteModal').style.display='none'">Cancel</button>
+      <button class="btn btn-danger" onclick="executeDelete()">Delete</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
